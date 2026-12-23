@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vánoční Šifra – Godzilla, Jurský svět, Minecraft &amp; Undertale</title>
+  <!-- Tailwind CSS pro moderní responzivní rozvržení -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cinzel pro nadpisy a Inter pro skvělou čitelnost -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-obsidian: #060913;
+      --gold: #f59e0b;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(168, 85, 247, 0.12) 0%, transparent 50%);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-cinzel {
+      font-family: 'Cinzel', serif;
+    }
+
+    .portal-glow {
+      box-shadow: 0 0 35px rgba(16, 185, 129, 0.16), inset 0 0 25px rgba(34, 211, 238, 0.08);
+    }
+
+    /* Karta tajenky */
+    .secret-slot {
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .secret-slot.unlocked {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(16, 185, 129, 0.22));
+      border-color: #fbbf24;
+      color: #fef3c7;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+      transform: translateY(-2px);
+    }
+    .secret-slot.active-slot {
+      border-color: #22d3ee;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+    }
+
+    /* Oslavná animace */
+    @keyframes glowBanner {
+      0%, 100% { box-shadow: 0 0 25px rgba(245, 158, 11, 0.5), 0 0 50px rgba(16, 185, 129, 0.3); }
+      50% { box-shadow: 0 0 40px rgba(253, 230, 138, 0.85), 0 0 70px rgba(34, 211, 238, 0.45); }
+    }
+    .finale-banner {
+      animation: glowBanner 2.2s infinite ease-in-out;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased">
+
+  <!-- Konfety pro závěrečnou oslavu -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Horní lišta s názvem a tajenkou -->
+  <header class="w-full max-w-4xl mx-auto px-4 pt-5 pb-3">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-emerald-400 font-semibold mb-1">
+          Godzilla • Jurský svět • Minecraft • Undertale
+        </p>
+        <h1 class="font-cinzel text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-cyan-300 to-amber-300">
+          Vánoční Kvíz &amp; Šifra
+        </h1>
+      </div>
+
+      <!-- Stav a ovládací tlačítka v hlavičce -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/80 text-sm flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+          <span>Vyřešeno: <strong id="progress-count" class="text-amber-300">0</strong> / 20</span>
+        </div>
+        <button id="btn-reset" class="px-3.5 py-1.5 rounded-full bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/40 text-rose-200 text-sm font-medium transition cursor-pointer">
+          Resetovat hru
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabule s tajenkou (20 políček) -->
+    <div class="bg-slate-900/80 backdrop-blur-md border border-emerald-500/30 rounded-2xl p-3 sm:p-4 portal-glow">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold uppercase tracking-widest text-cyan-300">Odkrytá tajenka</span>
+        <span class="text-xs text-slate-400">★ = mezera mezi slovy</span>
+      </div>
+      <div id="secret-board" class="flex flex-wrap justify-center gap-1.5 sm:gap-2">
+        <!-- Generováno JavaScriptem -->
+      </div>
+    </div>
+
+    <!-- Oslavný banner (skrytý do správného vyřešení všech 20 otázek) -->
+    <div id="finale-banner" class="hidden mt-4 rounded-2xl bg-gradient-to-r from-emerald-900/80 via-slate-900/95 to-amber-900/80 border-2 border-amber-400 p-5 text-center finale-banner">
+      <p class="text-xs uppercase tracking-[0.25em] text-amber-300 font-bold mb-1">Gratulujeme! Všech 20 otázek vyřešeno bez chyby!</p>
+      <h2 class="font-cinzel text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-400 to-yellow-200 tracking-wide">
+        VÁNOCE V CYKLO SKRINI
+      </h2>
+      <p class="text-sm text-slate-200 mt-2">
+        Šifra je kompletně odemčena! Šťastné a veselé Vánoce a hodně zábavy!
+      </p>
+    </div>
+  </header>
+
+  <!-- Hlavní obsah: Panel s otázkou a výběrem odpovědí -->
+  <main class="w-full max-w-4xl mx-auto px-4 py-3 flex-1 flex flex-col gap-4">
+    <section class="w-full flex flex-col gap-4">
+      <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <!-- Hlavička otázky + štítek tématu -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="q-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              Otázka 1 / 20
+            </span>
+          </div>
+          <span id="q-status" class="text-xs font-semibold text-slate-400">
+            Zatím neuloženo
+          </span>
+        </div>
+
+        <!-- Text otázky -->
+        <h2 id="question-text" class="text-lg sm:text-xl font-semibold text-white leading-snug mb-5">
+          Načítám otázku...
+        </h2>
+
+        <!-- 4 možnosti odpovědi (A, B, C, D) -->
+        <div id="options-container" class="grid grid-cols-1 gap-2.5 mb-5">
+          <!-- Generováno JavaScriptem -->
+        </div>
+
+        <!-- Navigace Předchozí / Další -->
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <button id="btn-prev-q" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer">
+            ◀ Předchozí
+          </button>
+          <button id="btn-next-q" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer">
+            Další ▶
+          </button>
+        </div>
+
+        <!-- Akční tlačítka: Uložit volbu + Nápověda -->
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btn-confirm" class="flex-1 min-w-[180px] py-3 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-amber-900/30 transition cursor-pointer">
+            💾 Uložit odpověď
+          </button>
+          <button id="btn-hint" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-medium text-sm transition cursor-pointer">
+            💡 Zobrazit nápovědu
+          </button>
+        </div>
+
+        <!-- Tlačítko pro závěrečné vyhodnocení -->
+        <button id="btn-evaluate" disabled class="w-full mt-3 py-3.5 px-5 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 font-bold text-sm sm:text-base transition cursor-not-allowed">
+          🔓 Vyhodnotit a odhalit tajenku (0 / 20)
+        </button>
+
+        <!-- Box s nápovědou -->
+        <div id="hint-box" class="hidden mt-4 p-3.5 rounded-xl bg-cyan-950/50 border border-cyan-500/40 text-cyan-100 text-sm">
+          <strong class="text-cyan-300">Nápověda:</strong> <span id="hint-text"></span>
+        </div>
+
+        <!-- Box se zpětnou vazbou -->
+        <div id="feedback-box" class="hidden mt-4 p-4 rounded-xl border text-sm leading-relaxed">
+          <p id="feedback-title" class="font-bold mb-1"></p>
+          <p id="feedback-text" class="text-slate-200"></p>
+        </div>
+      </div>
+
+      <!-- Stručný návod jak hrát -->
+      <div class="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 leading-relaxed">
+        <p class="font-semibold text-slate-300 mb-1">Jak šifra funguje?</p>
+        <p>
+          Klikni na libovolné políčko v horní tajence (<strong class="text-slate-200">1–20</strong>), vyber odpověď
+          <strong class="text-amber-300">A, B, C nebo D</strong> a stiskni <strong class="text-amber-300">Uložit odpověď</strong>.
+          Správnost se neprozradí hned – až po zodpovězení všech 20 otázek stiskni tlačítko
+          <strong class="text-emerald-300">Vyhodnotit a odhalit tajenku</strong>. U správných odpovědí uvidíš pravé písmeno tajenky, u špatných náhodné písmeno!
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="w-full max-w-4xl mx-auto px-4 py-4 text-center text-xs text-slate-500">
+    Godzilla • Jurský svět • Minecraft • Undertale • Vánoční interaktivní šifra
+  </footer>
+
+  <script>
+    // =========================================================================
+    // DATA: 20 otázek (5× Godzilla, 5× Jurský svět, 5× Minecraft, 5× Undertale)
+    // Tajenka: "VÁNOCE V CYKLO SKRINI"
+    // =========================================================================
+    const SECRET_CHARS = [
+      'V', 'Á', 'N', 'O', 'C', 'E', '★',
+      'V', 'C', 'Y', 'K', 'L', 'O', 'S',
+      'K', 'R', 'I', 'N', 'I', '!'
+    ];
+    const FAKE_ALPHABET = 'ABCDEFGHJKLMNOPRSTUVWXZÁÉÍÓÚÝ';
+
+    const THEME_STYLES = {
+      'Godzilla': {
+        badgeClass: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40',
+        emoji: '🦖'
+      },
+      'Jurský svět': {
+        badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
+        emoji: '🦕'
+      },
+      'Minecraft': {
+        badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
+        emoji: '⛏️'
+      },
+      'Undertale': {
+        badgeClass: 'bg-purple-500/20 text-purple-300 border border-purple-500/40',
+        emoji: '❤️'
+      }
+    };
+
+    const QUESTIONS = [
+      {
+        id: 1,
+        theme: 'Minecraft',
+        question: "V jaké konkrétní výšce (Y-souřadnici) v Overworldu se od verze 1.18 nejčastěji generují diamanty?",
+        options: ["Y = 12", "Y = 0", "Y = -32", "Y = -58 až -59"],
+        correctIndex: 3,
+        hint: "Nachází se těsně nad vrstvou bedrocku hluboko v deepslate jeskyních."
+      },
+      {
+        id: 2,
+        theme: 'Godzilla',
+        question: "Jaké je oficiální jméno prostřední – dominantní a nejagresivnější – hlavy King Ghidory ve filmu Godzilla II: Král monster (2019)?",
+        options: ["Ni", "Ichi", "San", "Kuro"],
+        correctIndex: 1,
+        hint: "V japonštině toto jméno jednoduše znamená číslovku „jedna“."
+      },
+      {
+        id: 3,
+        theme: 'Undertale',
+        question: "Kterou položku v inventáři je nutné koupit ve Waterfall (od Gersona nebo z obchodu v Snowdinu), pokud chceš snadno přeskočit celý souboj s Muffet?",
+        options: ["Nice Cream", "Glamburger", "Spider Donut nebo Spider Cider", "Sea Tea"],
+        correctIndex: 2,
+        hint: "Stačí tuto pochoutku sníst přímo před ní a ukážeš, že jsi podpořila její pavoučí pekárnu."
+      },
+      {
+        id: 4,
+        theme: 'Jurský svět',
+        question: "Jak se jmenuje mládě Velociraptora Blue, které se narodilo partenogenezí (bez otce) a ve filmu Jurský svět: Nadvláda (2022) je uneseno do údolí Biosyn?",
+        options: ["Beta", "Echo", "Delta", "Alpha"],
+        correctIndex: 0,
+        hint: "Její jméno je druhé písmeno řecké abecedy a přímo navazuje na označení „Blue“ a roli alfy."
+      },
+      {
+        id: 5,
+        theme: 'Godzilla',
+        question: "Jak se v novodobém filmu Godzilla (2014) zkráceně označují dva obří parazitičtí tvorové, proti kterým Godzilla bojuje v San Franciscu?",
+        options: ["KRAKEN", "KAIJU-X", "TITAN-0", "MUTO"],
+        correctIndex: 3,
+        hint: "Jde o zkratku z anglického Massive Unidentified Terrestrial Organism."
+      },
+      {
+        id: 6,
+        theme: 'Minecraft',
+        question: "Jakou vzácnou hudební desku (Music Disc) upustí kostlivec (Skeleton), pokud svým šípem zabije Creepera?",
+        options: ["Pouze desku Pigstep", "Jednu z běžných desek (např. Cat nebo 13) – kromě Pigstep a Otherside", "Pouze desku Disc 11", "Pouze desku Stal"],
+        correctIndex: 1,
+        hint: "Tímto způsobem lze získat většinu klasických desek, které se nevyskytují v Netheru ani Ancient City."
+      },
+      {
+        id: 7,
+        theme: 'Jurský svět',
+        question: "Jakou schopnost použije Indominus rex ve výběhu ve filmu Jurský svět (2015), aby oklamal termokamery a přiměl ostrahu si myslet, že už ze svého výběhu utekl?",
+        options: ["Schová se pod vodopád na dně výběhu", "Zahrabe se hluboko do bahna", "Sníží svou tělesnou teplotu díky DNA rosničky", "Zastaví si na několik minut tlukot srdce"],
+        correctIndex: 2,
+        hint: "Tuto genetickou úpravu původně dostal proto, aby lépe zvládal tropické klima ostrova Isla Nublar."
+      },
+      {
+        id: 8,
+        theme: 'Undertale',
+        question: "Jak se jmenuje tajná a extrémně vzácná místnost v Waterfall, kde se někdy objeví záhadná postava často spojovaná s W. D. Gasterem (Mystery Man)?",
+        options: ["Room 269", "Room 264", "Room 123", "True Lab"],
+        correctIndex: 0,
+        hint: "Objeví se pouze tehdy, když je v souboru hry nastavena hodnota „fun“ přesně na 66."
+      },
+      {
+        id: 9,
+        theme: 'Minecraft',
+        question: "Jak se jmenuje unikátní vzácný biom, ve kterém se jako jediném v Overworldu přirozeně vyskytují houby Mooshroom?",
+        options: ["Dark Forest", "Lush Caves", "Swamp", "Mushroom Fields"],
+        correctIndex: 3,
+        hint: "V tomto ostrovním biomu s myceliem se navíc v noci nespawnují žádná běžná nepřátelská monstra."
+      },
+      {
+        id: 10,
+        theme: 'Jurský svět',
+        question: "Jak se jmenuje miliardář a bývalý partner Johna Hammonda, který v Jurském světě (2015) vlastní celý park?",
+        options: ["Lewis Dodgson", "Benjamin Lockwood", "Simon Masrani", "Henry Wu"],
+        correctIndex: 2,
+        hint: "Zemře přímo v řídícím kokpitu vrtulníku, když narazí do voliéry pterosaurů."
+      },
+      {
+        id: 11,
+        theme: 'Godzilla',
+        question: "Jak dokáže Mothra v závěrečné bitvě v Bostonu ve filmu Godzilla II: Král monster (2019) porazit a vyřadit z boje mnohem agresivnějšího Rodana?",
+        options: ["Svrhne na něj mrakodrap", "Probodne mu hrudník svým skrytým jedovatým žihadlem", "Oslepí ho a srazí ho do oceánu", "Spoutá mu křídla svým hedvábím a hodí ho na Godzillu"],
+        correctIndex: 1,
+        hint: "Podobně jako vosa nebo včela má tato obří můra ukrytou zbraň na konci svého zadečku."
+      },
+      {
+        id: 12,
+        theme: 'Undertale',
+        question: "Jakou přesnou minimální hodnotu „FUN“ v souboru hry potřebuješ, aby ti v Snowdinu mohl zavolat Sans a zeptal se, jestli ti „běží lednička“?",
+        options: ["45 až 50", "1 až 10", "66", "80 až 89"],
+        correctIndex: 0,
+        hint: "Jde o jedno z náhodných telefonních čísel ve hře, číslo leží těsně pod padesátkou."
+      },
+      {
+        id: 13,
+        theme: 'Jurský svět',
+        question: "Jak se v parku Jurský svět oficiálně jmenuje průhledná kulová atrakce, ve které jezdí bratři Zach a Gray mezi stádem býložravců a později je v ní napadne Indominus rex?",
+        options: ["DinoDome", "BioOrb", "ParkPod", "Gyrosféra (Gyrosphere)"],
+        correctIndex: 3,
+        hint: "První část jejího názvu vychází z gyroskopu, díky kterému zůstává posádka uvnitř vždy ve vzpřímené poloze."
+      },
+      {
+        id: 14,
+        theme: 'Minecraft',
+        question: "Který efekt získá hráč v Minecraftu, pokud bez brnění sní syrovou rybu čtverzubce (Pufferfish)?",
+        options: ["Pouze Poison IV", "Hunger III, Nausea a Poison II", "Slowness II a Weakness", "Blindness a Wither"],
+        correctIndex: 1,
+        hint: "Způsobí nevolnost (točení obrazovky), hlad i otravu najednou."
+      },
+      {
+        id: 15,
+        theme: 'Godzilla',
+        question: "Jak se jmenuje tajná mobilní základna – obří létající loď organizace Monarch ve filmu Godzilla II: Král monster (2019)?",
+        options: ["Outpost 32", "Castle Bravo", "USS Argo", "USS Saratoga"],
+        correctIndex: 2,
+        hint: "Nese jméno po bájné řecké lodi Argonautů."
+      },
+      {
+        id: 16,
+        theme: 'Undertale',
+        question: "Jak se jmenuje ztracený žlutý ptáček, který v Waterfall přenáší hráče přes „nepřekonatelně malou“ mezeru ve vodě?",
+        options: ["Bird That Carries You Over A Disproportionately Small Gap", "So Sorry", "Jerry", "Mad Dummy"],
+        correctIndex: 0,
+        hint: "V angličtině má tato postava jedno z nejdelších a nejdoslovnějších jmen v celé hře."
+      },
+      {
+        id: 17,
+        theme: 'Jurský svět',
+        question: "Který druh pterosaura ve filmu Jurský svět (2015) vyletí z proražené voliéry a v laguně chytí asistentku Zaru, než oba spolkne Mosasaurus?",
+        options: ["Quetzalcoatlus", "Dimorphodon", "Tapejara", "Pteranodon"],
+        correctIndex: 3,
+        hint: "Má typický dlouhý kostěný hřeben na hlavě a jde o nejznámějšího létajícího plaza v celé filmové sérii."
+      },
+      {
+        id: 18,
+        theme: 'Minecraft',
+        question: "Kolik přesně bloků obsidiánu je minimálně potřeba (bez rohů) k postavení funkčního portálu do Netheru?",
+        options: ["14", "12", "10", "8"],
+        correctIndex: 2,
+        hint: "Portál má rozměry 4×5, ale čtyři rohové bloky nejsou pro jeho aktivaci nutné."
+      },
+      {
+        id: 19,
+        theme: 'Godzilla',
+        question: "Který Titán v novodobé sáze MonsterVerse (Godzilla x Kong: Nové impérium, 2024) dokáže svým ledovým dechem zmrazit okolní svět?",
+        options: ["Tiamat", "Shimo", "Scylla", "Skar King"],
+        correctIndex: 1,
+        hint: "Skar King ji ovládá pomocí bolesti vyvolané krystalem na konci svého biče."
+      },
+      {
+        id: 20,
+        theme: 'Undertale',
+        question: "Kolik přesně duší ostatních monster (neboli síly lidských duší) je potřeba k tomu, aby se Asriel Dreemurr proměnil ve svou plnou božskou formu?",
+        options: ["7 lidských duší", "5 lidských duší", "10 lidských duší", "6 lidských duší a 1 duše monstra"],
+        correctIndex: 0,
+        hint: "Využije sílu šesti lidských duší plus duší téměř všech monster v Podzemí, což dohromady odpovídá této magické hodnotě."
+      }
+    ];
+
+    const LETTER_LABELS = ['A', 'B', 'C', 'D'];
+    const TOTAL_Q = 20;
+
+    // Stav aplikace
+    let currentQIndex = 0;
+    let selectedOptionIndex = 0;
+    let userAnswers = new Array(TOTAL_Q).fill(null);
+    let isEvaluated = false;
+    let displayedChars = new Array(TOTAL_Q).fill('_');
+    let solved = new Array(TOTAL_Q).fill(false);
+
+    // Vykreslení tabule s tajenkou
+    function renderSecretBoard() {
+      const board = document.getElementById('secret-board');
+      board.innerHTML = '';
+
+      SECRET_CHARS.forEach((ch, idx) => {
+        const slot = document.createElement('div');
+        const isAnswered = userAnswers[idx] !== null;
+        const isCurrent = idx === currentQIndex;
+        const charToShow = isEvaluated ? displayedChars[idx] : (isAnswered ? '●' : '_');
+
+        slot.className = [
+          'secret-slot',
+          'w-8 h-10 sm:w-9 sm:h-11 rounded-lg border flex flex-col items-center justify-center cursor-pointer select-none',
+          isEvaluated ? 'unlocked' : (isAnswered ? 'bg-cyan-950/60 border-cyan-500/60 text-cyan-200' : 'bg-slate-950/80 border-slate-700 text-slate-500'),
+          isCurrent ? 'active-slot' : ''
+        ].join(' ');
+
+        slot.innerHTML = `
+          <span class="text-sm sm:text-base font-bold leading-none">${charToShow}</span>
+          <span class="text-[9px] mt-0.5 opacity-70">${idx + 1}</span>
+        `;
+        slot.title = `Otázka ${idx + 1} (${QUESTIONS[idx].theme})`;
+        slot.addEventListener('click', () => selectQuestion(idx));
+        board.appendChild(slot);
+      });
+
+      const answeredCount = userAnswers.filter((v) => v !== null).length;
+      document.getElementById('progress-count').textContent = answeredCount;
+
+      const evalBtn = document.getElementById('btn-evaluate');
+      if (answeredCount === TOTAL_Q) {
+        evalBtn.disabled = false;
+        evalBtn.textContent = isEvaluated
+          ? '🔄 Znovu vyhodnotit a odhalit tajenku'
+          : '🔓 Vyhodnotit a odhalit tajenku';
+        evalBtn.className = 'w-full mt-3 py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-900/30 transition cursor-pointer';
+      } else {
+        evalBtn.disabled = true;
+        evalBtn.textContent = `🔓 Vyhodnotit a odhalit tajenku (${answeredCount} / ${TOTAL_Q})`;
+        evalBtn.className = 'w-full mt-3 py-3.5 px-5 rounded-xl bg-slate-800 text-slate-500 border border-slate-700 font-bold text-sm sm:text-base transition cursor-not-allowed';
+      }
+
+      const correctCount = solved.filter(Boolean).length;
+      if (isEvaluated && correctCount === TOTAL_Q) {
+        document.getElementById('finale-banner').classList.remove('hidden');
+        startConfetti();
+      } else {
+        document.getElementById('finale-banner').classList.add('hidden');
+        stopConfetti();
+      }
+    }
+
+    // Zobrazení aktivní otázky
+    function renderQuestionPanel() {
+      const q = QUESTIONS[currentQIndex];
+
+      document.getElementById('q-badge').textContent = `Otázka ${q.id} / ${TOTAL_Q}`;
+      document.getElementById('question-text').textContent = q.question;
+
+      const statusEl = document.getElementById('q-status');
+      if (userAnswers[currentQIndex] !== null) {
+        statusEl.textContent = `Uloženo: ${LETTER_LABELS[userAnswers[currentQIndex]]}`;
+        statusEl.className = 'text-xs font-semibold text-cyan-300';
+      } else {
+        statusEl.textContent = 'Zatím neuloženo';
+        statusEl.className = 'text-xs font-semibold text-slate-400';
+      }
+
+      document.getElementById('hint-box').classList.add('hidden');
+      document.getElementById('hint-text').textContent = q.hint;
+
+      const feedbackBox = document.getElementById('feedback-box');
+      if (isEvaluated) {
+        feedbackBox.className = 'mt-4 p-4 rounded-xl border text-sm leading-relaxed bg-amber-950/40 border-amber-500/40';
+        document.getElementById('feedback-title').textContent = `Vyhodnocený znak na pozici ${q.id}: „${displayedChars[currentQIndex]}“`;
+        document.getElementById('feedback-title').className = 'font-bold mb-1 text-amber-300';
+        document.getElementById('feedback-text').textContent = 'Pokud ti věta v tajence nedává smysl, zkus upravit odpověď a znovu kliknout na tlačítko „Znovu vyhodnotit a odhalit tajenku“.';
+        feedbackBox.classList.remove('hidden');
+      } else {
+        feedbackBox.classList.add('hidden');
+      }
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.optIndex = idx;
+        btn.className = 'option-card text-left p-3.5 rounded-xl border transition flex items-center gap-3 cursor-pointer bg-slate-800/70 border-slate-700 hover:border-amber-400/70';
+
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-lg bg-slate-900 border border-amber-500/40 text-amber-300 font-cinzel font-bold flex items-center justify-center shrink-0">
+            ${LETTER_LABELS[idx]}
+          </span>
+          <span class="text-sm font-medium text-slate-100">${optText}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          selectedOptionIndex = idx;
+          highlightActiveOptionCard();
+        });
+
+        container.appendChild(btn);
+      });
+
+      highlightActiveOptionCard();
+    }
+
+    function highlightActiveOptionCard() {
+      const cards = document.querySelectorAll('.option-card');
+      cards.forEach((card) => {
+        const idx = Number(card.dataset.optIndex);
+        if (idx === selectedOptionIndex) {
+          card.classList.add('border-amber-400', 'bg-amber-950/35', 'ring-1', 'ring-amber-400/50');
+          card.classList.remove('border-slate-700', 'bg-slate-800/70');
+        } else {
+          card.classList.remove('border-amber-400', 'bg-amber-950/35', 'ring-1', 'ring-amber-400/50');
+          card.classList.add('border-slate-700', 'bg-slate-800/70');
+        }
+      });
+    }
+
+    function selectQuestion(index) {
+      currentQIndex = (index + TOTAL_Q) % TOTAL_Q;
+      selectedOptionIndex = userAnswers[currentQIndex] !== null ? userAnswers[currentQIndex] : 0;
+      renderSecretBoard();
+      renderQuestionPanel();
+    }
+
+    function confirmAnswer() {
+      userAnswers[currentQIndex] = selectedOptionIndex;
+      renderSecretBoard();
+      renderQuestionPanel();
+
+      const feedbackBox = document.getElementById('feedback-box');
+      feedbackBox.className = 'mt-4 p-3.5 rounded-xl border text-sm leading-relaxed bg-cyan-950/50 border-cyan-500/40';
+      document.getElementById('feedback-title').textContent = `✓ Odpověď ${LETTER_LABELS[selectedOptionIndex]} uložena pro otázku ${currentQIndex + 1}`;
+      document.getElementById('feedback-title').className = 'font-bold mb-0.5 text-cyan-300';
+      document.getElementById('feedback-text').textContent = 'Správnost odpovědí zjistíš až po zodpovězení všech 20 otázek a vyhodnocení tajenky.';
+      feedbackBox.classList.remove('hidden');
+    }
+
+    function getRandomFakeChar(realChar) {
+      let candidate = realChar;
+      let attempts = 0;
+      while (candidate === realChar && attempts < 20) {
+        candidate = FAKE_ALPHABET[Math.floor(Math.random() * FAKE_ALPHABET.length)];
+        attempts++;
+      }
+      return candidate;
+    }
+
+    function evaluateQuiz() {
+      if (userAnswers.some((v) => v === null)) return;
+      isEvaluated = true;
+
+      for (let i = 0; i < TOTAL_Q; i++) {
+        if (userAnswers[i] === QUESTIONS[i].correctIndex) {
+          solved[i] = true;
+          displayedChars[i] = SECRET_CHARS[i];
+        } else {
+          solved[i] = false;
+          displayedChars[i] = getRandomFakeChar(SECRET_CHARS[i]);
+        }
+      }
+
+      renderSecretBoard();
+      renderQuestionPanel();
+    }
+
+    // Ovládací tlačítka
+    document.getElementById('btn-prev-q').addEventListener('click', () => selectQuestion(currentQIndex - 1));
+    document.getElementById('btn-next-q').addEventListener('click', () => selectQuestion(currentQIndex + 1));
+    document.getElementById('btn-confirm').addEventListener('click', confirmAnswer);
+    document.getElementById('btn-evaluate').addEventListener('click', evaluateQuiz);
+    document.getElementById('btn-hint').addEventListener('click', () => {
+      document.getElementById('hint-box').classList.toggle('hidden');
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      userAnswers = new Array(TOTAL_Q).fill(null);
+      solved = new Array(TOTAL_Q).fill(false);
+      displayedChars = new Array(TOTAL_Q).fill('_');
+      isEvaluated = false;
+      currentQIndex = 0;
+      selectedOptionIndex = 0;
+      document.getElementById('finale-banner').classList.add('hidden');
+      stopConfetti();
+      renderSecretBoard();
+      renderQuestionPanel();
+    });
+
+    // Oslavné konfety
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const ctx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function startConfetti() {
+      if (confettiAnimId) return;
+      const colors = ['#10b981', '#22d3ee', '#fbbf24', '#a855f7', '#fef3c7'];
+      confettiParticles = Array.from({ length: 140 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+        w: Math.random() * 10 + 5,
+        h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speedY: Math.random() * 3 + 2,
+        speedX: Math.random() * 2 - 1,
+        angle: Math.random() * 360,
+        spin: Math.random() * 6 - 3
+      }));
+
+      function loop() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles.forEach((p) => {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          p.angle += p.spin;
+          if (p.y > confettiCanvas.height + 20) {
+            p.y = -15;
+            p.x = Math.random() * confettiCanvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.angle * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        confettiAnimId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSecretBoard();
+      renderQuestionPanel();
+    });
+  </script>
+</body>
+</html>
